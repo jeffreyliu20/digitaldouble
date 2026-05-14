@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Possible Shells, Actual Shells: A Tiny Digital Double</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: Georgia, serif;
+    background: #f7f5f0;
+    color: #2a2a2a;
+    padding: 2rem;
+  }
+  h1 {
+    font-size: 1.4rem;
+    font-weight: normal;
+    letter-spacing: 0.02em;
+    margin-bottom: 0.5rem;
+  }
+  .subtitle {
+    font-size: 0.85rem;
+    color: #555;
+    font-style: italic;
+    margin-bottom: 1.2rem;
+    max-width: 700px;
+    line-height: 1.6;
+  }
+  .container {
+    max-width: 960px;
+    margin: 0 auto;
+  }
+  .main-grid {
+    display: grid;
+    grid-template-columns: 340px 1fr;
+    gap: 1.5rem;
+    align-items: start;
+  }
+  /* Left column: controls + morphospace */
+  .controls {
+    background: #fff;
+    border: 1px solid #ddd;
+    padding: 1.2rem;
+    border-radius: 4px;
+  }
+  .controls h2 {
+    font-size: 0.95rem;
+    font-weight: bold;
+    margin-bottom: 1rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .slider-group {
+    margin-bottom: 1rem;
+  }
+  .slider-group label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.88rem;
+    margin-bottom: 0.3rem;
+  }
+  .slider-group label span {
+    font-weight: bold;
+    font-family: monospace;
+    color: #444;
+  }
+  input[type=range] {
+    width: 100%;
+    accent-color: #557;
+  }
+  .param-hint {
+    font-size: 0.75rem;
+    color: #777;
+    margin-top: 0.2rem;
+    font-style: italic;
+  }
+  .btn {
+    display: block;
+    width: 100%;
+    padding: 0.55rem 1rem;
+    margin-bottom: 0.6rem;
+    background: #3a3a4a;
+    color: #fff;
+    border: none;
+    border-radius: 3px;
+    font-size: 0.88rem;
+    cursor: pointer;
+    font-family: Georgia, serif;
+    letter-spacing: 0.03em;
+  }
+  .btn:hover { background: #555568; }
+  .btn.secondary {
+    background: #fff;
+    color: #3a3a4a;
+    border: 1px solid #3a3a4a;
+  }
+  .btn.secondary:hover { background: #f0f0f5; }
+  .classification {
+    margin-top: 1rem;
+    padding: 0.7rem;
+    background: #f7f5f0;
+    border-left: 3px solid #aaa;
+    font-size: 0.85rem;
+    line-height: 1.5;
+  }
+  .classification .label {
+    font-weight: bold;
+    font-size: 0.9rem;
+  }
+  .plausible { border-left-color: #5a8a5a; color: #2a4a2a; }
+  .unlikely  { border-left-color: #a05050; color: #4a2020; }
+  /* Morphospace */
+  .morphospace {
+    margin-top: 1.2rem;
+  }
+  .morphospace h2 {
+    font-size: 0.95rem;
+    font-weight: bold;
+    margin-bottom: 0.5rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .morphospace p {
+    font-size: 0.78rem;
+    color: #555;
+    margin-bottom: 0.5rem;
+    line-height: 1.4;
+    font-style: italic;
+  }
+  #morphoCanvas {
+    border: 1px solid #ddd;
+    background: #fefefe;
+    cursor: crosshair;
+    display: block;
+  }
+  .morpho-legend {
+    display: flex;
+    gap: 1rem;
+    margin-top: 0.4rem;
+    font-size: 0.75rem;
+    color: #444;
+  }
+  .morpho-legend span { display: flex; align-items: center; gap: 0.3rem; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+  .dot-p { background: #5a8a5a; }
+  .dot-u { background: transparent; border: 1.5px solid #a05050; border-radius: 50%; }
+  /* Shell canvas */
+  #shellCanvas {
+    border: 1px solid #ddd;
+    background: #fefefe;
+    display: block;
+    width: 100%;
+  }
+  /* Bottom note */
+  .bottom-note {
+    margin-top: 1.5rem;
+    font-size: 0.8rem;
+    color: #666;
+    font-style: italic;
+    border-top: 1px solid #ddd;
+    padding-top: 0.8rem;
+    line-height: 1.6;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>Possible Shells, Actual Shells: A Tiny Digital Double</h1>
+  <p class="subtitle">
+    This is a digital double: a simplified computational stand-in for a real phenomenon.
+    It can reveal patterns, but it also hides assumptions. The spiral below is generated
+    by three numbers—not by evolution, calcium carbonate, or ocean chemistry.
+  </p>
+
+  <div class="main-grid">
+
+    <!-- LEFT: Controls -->
+    <div>
+      <div class="controls">
+        <h2>Shell Parameters</h2>
+
+        <!-- W slider -->
+        <div class="slider-group">
+          <label>
+            W &mdash; Whorl expansion rate
+            <span id="wVal">2.50</span>
+          </label>
+          <input type="range" id="wSlider" min="1.1" max="6.0" step="0.05" value="2.5">
+          <p class="param-hint">How rapidly each whorl grows relative to the last.</p>
+        </div>
+
+        <!-- D slider -->
+        <div class="slider-group">
+          <label>
+            D &mdash; Distance from coiling axis
+            <span id="dVal">0.30</span>
+          </label>
+          <input type="range" id="dSlider" min="0.0" max="0.9" step="0.01" value="0.3">
+          <p class="param-hint">Offset of the generating curve from the coiling axis.</p>
+        </div>
+
+        <!-- T slider -->
+        <div class="slider-group">
+          <label>
+            T &mdash; Translation / spire height
+            <span id="tVal">0.20</span>
+          </label>
+          <input type="range" id="tSlider" min="0.0" max="1.5" step="0.01" value="0.2">
+          <p class="param-hint">Vertical drift per whorl; high values produce a tall spire.</p>
+        </div>
+
+        <button class="btn secondary" id="randomBtn">Randomize shell</button>
+        <button class="btn" id="monteBtn">Run Monte Carlo morphospace</button>
+
+        <!-- Classification panel -->
+        <div class="classification" id="classPanel">
+          <div class="label" id="classLabel">toy-plausible</div>
+          <div id="classDesc" style="margin-top:0.3rem;"></div>
+          <div style="margin-top:0.5rem;font-size:0.72rem;color:#888;font-style:italic;">
+            This label is a toy heuristic, not a biological truth.
+          </div>
+        </div>
+      </div>
+
+      <!-- Morphospace -->
+      <div class="morphospace" style="margin-top:1rem;">
+        <h2>Morphospace (W &times; D)</h2>
+        <p>Each point is one randomly sampled shell. Click or hover a point to load it.</p>
+        <canvas id="morphoCanvas" width="310" height="240"></canvas>
+        <div class="morpho-legend">
+          <span><i class="dot dot-p"></i> toy-plausible</span>
+          <span><i class="dot dot-u" style="width:9px;height:9px;"></i> possible but unlikely</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT: Shell canvas -->
+    <canvas id="shellCanvas" width="540" height="540"></canvas>
+  </div>
+
+  <p class="bottom-note">
+    The model produces <em>possible</em> forms, not proof that those forms exist in nature.
+    These three numbers stand in for millions of years of developmental biology, genetics,
+    and environmental pressure. That substitution is powerful—and telling.
+  </p>
+</div>
+
+<script>
+// ─── Utility ───────────────────────────────────────────────────────────────
+
+function lerp(a, b, t) { return a + (b - a) * t; }
+
+// ─── Shell classification ────────────────────────────────────────────────────
+// Simple toy heuristic. Raup (1966) found most real shells cluster in a narrow
+// region of W/D/T space; we just flag obvious extremes.
+function classifyShell(W, D, T) {
+  const plausible =
+    W >= 1.5 && W <= 4.5 &&
+    D >= 0.05 && D <= 0.7 &&
+    T >= 0.0 && T <= 0.9;
+
+  if (plausible) {
+    return {
+      label: "toy-plausible",
+      desc: "Parameters sit within a moderate range loosely inspired by Raup's morphospace."
+    };
+  }
+  let reasons = [];
+  if (W < 1.5) reasons.push("expansion too slow (shell nearly planispiral disc)");
+  if (W > 4.5) reasons.push("expansion too fast (shell uncoils rapidly)");
+  if (D > 0.7)  reasons.push("axis distance too large (geometry breaks down)");
+  if (T > 0.9)  reasons.push("translation too extreme (unrealistic spire)");
+  return {
+    label: "possible but unlikely",
+    desc: reasons.join("; ") + "."
+  };
+}
+
+// ─── Draw the shell ──────────────────────────────────────────────────────────
+// We use a 2-D logarithmic spiral.  r = r0 * exp(k * theta), where k is derived
+// from W (whorl expansion ratio: the factor by which r grows per full turn).
+//   W = exp(2π * k)  →  k = ln(W) / (2π)
+// D shifts the center of each drawn tube away from the spiral origin.
+// T creates a slow vertical drift simulated by stretching the y-axis per turn.
+function drawShell(canvas, W, D, T) {
+  const ctx = canvas.getContext("2d");
+  const width  = canvas.width;
+  const height = canvas.height;
+  ctx.clearRect(0, 0, width, height);
+
+  // Background
+  ctx.fillStyle = "#fefefe";
+  ctx.fillRect(0, 0, width, height);
+
+  const cx = width  * 0.5;
+  const cy = height * 0.55;   // offset downward slightly so spire has room
+
+  // Derived spiral constant
+  const k = Math.log(W) / (2 * Math.PI);
+
+  // We'll draw about 3.5 full turns
+  const turns   = 3.5;
+  const steps   = 800;
+  const thetaMax = turns * 2 * Math.PI;
+
+  // Base radius so the shell fits the canvas
+  const scale  = Math.min(width, height) * 0.38;
+  const r0     = scale / Math.exp(k * thetaMax);   // start small
+
+  // Collect points and tube radii along the spiral
+  const pts = [];
+  for (let i = 0; i <= steps; i++) {
+    const theta = (i / steps) * thetaMax;
+    const r     = r0 * Math.exp(k * theta);
+
+    // D adds a perpendicular offset (here simplified as radial offset)
+    const rOuter = r * (1 + D);
+    const rInner = r * (1 - D * 0.5);
+
+    // T squashes y-axis slightly per turn to simulate spire drift
+    const yScale  = 1 - T * 0.25 * (theta / (2 * Math.PI));
+    const x = cx + rOuter * Math.cos(theta - Math.PI / 2);
+    const y = cy + rOuter * Math.sin(theta - Math.PI / 2) * yScale;
+
+    // Tube radius grows with r
+    const tubeR = Math.max(1, r * D * 0.9 + 2);
+
+    pts.push({ x, y, tubeR, t: i / steps });
+  }
+
+  // Draw the shell as overlapping filled circles (tube cross-sections)
+  // Shade from pale cream (inner) to warm tan (outer)
+  for (let i = 0; i < pts.length; i++) {
+    const p = pts[i];
+    const shade = Math.round(lerp(200, 130, p.t));
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.tubeR, 0, Math.PI * 2);
+    ctx.fillStyle = `rgb(${shade + 20}, ${shade}, ${shade - 20})`;
+    ctx.fill();
+  }
+
+  // Draw a thin outline spiral on top for clarity
+  ctx.beginPath();
+  for (let i = 0; i <= steps; i++) {
+    const theta = (i / steps) * thetaMax;
+    const r = r0 * Math.exp(k * theta) * (1 + D);
+    const yScale = 1 - T * 0.25 * (theta / (2 * Math.PI));
+    const x = cx + r * Math.cos(theta - Math.PI / 2);
+    const y = cy + r * Math.sin(theta - Math.PI / 2) * yScale;
+    i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+  }
+  ctx.strokeStyle = "rgba(60,40,20,0.25)";
+  ctx.lineWidth = 1;
+  ctx.stroke();
+
+  // Label the parameter values on the canvas
+  ctx.fillStyle = "#888";
+  ctx.font = "12px monospace";
+  ctx.fillText(`W=${W.toFixed(2)}  D=${D.toFixed(2)}  T=${T.toFixed(2)}`, 10, 20);
+}
+
+// ─── Morphospace ─────────────────────────────────────────────────────────────
+let morphoSamples = [];  // array of {W, D, T, cls}
+
+function runMonteCarlo() {
+  const N = 300;
+  morphoSamples = [];
+  for (let i = 0; i < N; i++) {
+    const W = 1.1 + Math.random() * (6.0 - 1.1);
+    const D = 0.0 + Math.random() * 0.9;
+    const T = 0.0 + Math.random() * 1.5;
+    morphoSamples.push({ W, D, T, cls: classifyShell(W, D, T) });
+  }
+  drawMorphospace();
+}
+
+function drawMorphospace(highlightIdx) {
+  const canvas = document.getElementById("morphoCanvas");
+  const ctx = canvas.getContext("2d");
+  const W = canvas.width, H = canvas.height;
+  const pad = { top: 20, right: 16, bottom: 28, left: 32 };
+  const plotW = W - pad.left - pad.right;
+  const plotH = H - pad.top  - pad.bottom;
+
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = "#fefefe";
+  ctx.fillRect(0, 0, W, H);
+
+  // Axes
+  ctx.strokeStyle = "#bbb";
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(pad.left, pad.top);
+  ctx.lineTo(pad.left, pad.top + plotH);
+  ctx.lineTo(pad.left + plotW, pad.top + plotH);
+  ctx.stroke();
+
+  // Axis labels
+  ctx.fillStyle = "#666";
+  ctx.font = "10px Georgia";
+  ctx.textAlign = "center";
+  ctx.fillText("W (whorl expansion)", pad.left + plotW / 2, H - 4);
+  ctx.save();
+  ctx.translate(10, pad.top + plotH / 2);
+  ctx.rotate(-Math.PI / 2);
+  ctx.fillText("D (axis distance)", 0, 0);
+  ctx.restore();
+
+  // Tick marks
+  ctx.fillStyle = "#999";
+  ctx.font = "9px monospace";
+  ctx.textAlign = "center";
+  [1.1, 2, 3, 4, 5, 6].forEach(v => {
+    const x = pad.left + ((v - 1.1) / (6.0 - 1.1)) * plotW;
+    ctx.fillText(v, x, H - 14);
+  });
+  ctx.textAlign = "right";
+  [0, 0.3, 0.6, 0.9].forEach(v => {
+    const y = pad.top + plotH - (v / 0.9) * plotH;
+    ctx.fillText(v.toFixed(1), pad.left - 4, y + 3);
+  });
+
+  // Plot samples
+  morphoSamples.forEach((s, idx) => {
+    const px = pad.left + ((s.W - 1.1) / (6.0 - 1.1)) * plotW;
+    const py = pad.top  + plotH - (s.D / 0.9) * plotH;
+    const isHighlight = idx === highlightIdx;
+
+    ctx.beginPath();
+    if (s.cls.label === "toy-plausible") {
+      ctx.arc(px, py, isHighlight ? 5 : 3, 0, Math.PI * 2);
+      ctx.fillStyle = isHighlight ? "#2a5a2a" : "#5a8a5a";
+      ctx.fill();
+    } else {
+      ctx.arc(px, py, isHighlight ? 5 : 3, 0, Math.PI * 2);
+      ctx.strokeStyle = isHighlight ? "#7a2020" : "#a05050";
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    }
+  });
+
+  // Current shell position indicator
+  const curW = parseFloat(document.getElementById("wSlider").value);
+  const curD = parseFloat(document.getElementById("dSlider").value);
+  const px = pad.left + ((curW - 1.1) / (6.0 - 1.1)) * plotW;
+  const py = pad.top  + plotH - (curD / 0.9) * plotH;
+  ctx.beginPath();
+  ctx.arc(px, py, 6, 0, Math.PI * 2);
+  ctx.strokeStyle = "#333";
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.fillStyle = "rgba(50,50,50,0.12)";
+  ctx.fill();
+}
+
+// ─── UI wiring ───────────────────────────────────────────────────────────────
+const shellCanvas = document.getElementById("shellCanvas");
+const wSlider = document.getElementById("wSlider");
+const dSlider = document.getElementById("dSlider");
+const tSlider = document.getElementById("tSlider");
+const wVal    = document.getElementById("wVal");
+const dVal    = document.getElementById("dVal");
+const tVal    = document.getElementById("tVal");
+
+function getParams() {
+  return {
+    W: parseFloat(wSlider.value),
+    D: parseFloat(dSlider.value),
+    T: parseFloat(tSlider.value)
+  };
+}
+
+function updateClassification(W, D, T) {
+  const result = classifyShell(W, D, T);
+  const panel  = document.getElementById("classPanel");
+  const label  = document.getElementById("classLabel");
+  const desc   = document.getElementById("classDesc");
+  label.textContent = result.label;
+  desc.textContent  = result.desc;
+  panel.className   = "classification " + (result.label === "toy-plausible" ? "plausible" : "unlikely");
+}
+
+function refresh() {
+  const { W, D, T } = getParams();
+  wVal.textContent = W.toFixed(2);
+  dVal.textContent = D.toFixed(2);
+  tVal.textContent = T.toFixed(2);
+  drawShell(shellCanvas, W, D, T);
+  updateClassification(W, D, T);
+  if (morphoSamples.length) drawMorphospace();
+}
+
+wSlider.addEventListener("input", refresh);
+dSlider.addEventListener("input", refresh);
+tSlider.addEventListener("input", refresh);
+
+document.getElementById("randomBtn").addEventListener("click", () => {
+  wSlider.value = (1.1 + Math.random() * 4.9).toFixed(2);
+  dSlider.value = (Math.random() * 0.9).toFixed(2);
+  tSlider.value = (Math.random() * 1.5).toFixed(2);
+  refresh();
+});
+
+document.getElementById("monteBtn").addEventListener("click", () => {
+  runMonteCarlo();
+});
+
+// Morphospace hover / click — load shell from point
+const morphoCanvas = document.getElementById("morphoCanvas");
+
+function morphoHitTest(mx, my) {
+  if (!morphoSamples.length) return -1;
+  const pad = { top: 20, right: 16, bottom: 28, left: 32 };
+  const plotW = morphoCanvas.width  - pad.left - pad.right;
+  const plotH = morphoCanvas.height - pad.top  - pad.bottom;
+  let best = -1, bestDist = 12;
+  morphoSamples.forEach((s, idx) => {
+    const px = pad.left + ((s.W - 1.1) / (6.0 - 1.1)) * plotW;
+    const py = pad.top  + plotH - (s.D / 0.9) * plotH;
+    const d = Math.hypot(mx - px, my - py);
+    if (d < bestDist) { bestDist = d; best = idx; }
+  });
+  return best;
+}
+
+function loadSample(idx) {
+  if (idx < 0) return;
+  const s = morphoSamples[idx];
+  wSlider.value = s.W.toFixed(3);
+  dSlider.value = s.D.toFixed(3);
+  tSlider.value = s.T.toFixed(3);
+  refresh();
+  drawMorphospace(idx);
+}
+
+morphoCanvas.addEventListener("mousemove", e => {
+  const r = morphoCanvas.getBoundingClientRect();
+  const idx = morphoHitTest(e.clientX - r.left, e.clientY - r.top);
+  if (idx >= 0) {
+    morphoCanvas.style.cursor = "pointer";
+    drawMorphospace(idx);
+  } else {
+    morphoCanvas.style.cursor = "crosshair";
+    drawMorphospace();
+  }
+});
+
+morphoCanvas.addEventListener("click", e => {
+  const r = morphoCanvas.getBoundingClientRect();
+  loadSample(morphoHitTest(e.clientX - r.left, e.clientY - r.top));
+});
+
+// ─── Initial draw ─────────────────────────────────────────────────────────────
+refresh();
+</script>
+</body>
+</html>
